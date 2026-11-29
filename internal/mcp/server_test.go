@@ -12,6 +12,7 @@ import (
 
 	"github.com/nlink-jp/whois-lookup/internal/cache"
 	"github.com/nlink-jp/whois-lookup/internal/config"
+	"github.com/nlink-jp/whois-lookup/internal/bootstrap"
 	"github.com/nlink-jp/whois-lookup/internal/engine"
 	"github.com/nlink-jp/whois-lookup/internal/query"
 	"github.com/nlink-jp/whois-lookup/internal/rdap"
@@ -19,7 +20,10 @@ import (
 
 type stubResolver struct{}
 
-func (stubResolver) Resolve(query.Query, time.Time) ([]string, error) {
+func (stubResolver) Resolve(q query.Query, _ time.Time) ([]string, error) {
+	if q.Value == "none.example" {
+		return nil, fmt.Errorf("%w for %q", bootstrap.ErrNoService, q.Value)
+	}
 	return []string{"https://rdap.test/"}, nil
 }
 
@@ -77,7 +81,7 @@ func TestServeProtocolAndTools(t *testing.T) {
 		t.Errorf("an invalid query: %+v", te)
 	}
 	// The engine's own errors, whole, under their codes.
-	for q, code := range map[string]string{"gone.example": CodeNotFound, "down.example": CodeNetworkError} {
+	for q, code := range map[string]string{"gone.example": CodeNotFound, "down.example": CodeNetworkError, "none.example": CodeNoRDAPService} {
 		_, engErr := testEngine(t).Lookup(q, engine.Options{})
 		te := toolErr(t, cl, "lookup", `{"query":"`+q+`"}`)
 		if te.Code != code || engErr == nil || te.Message != engErr.Error() {
