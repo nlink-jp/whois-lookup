@@ -64,7 +64,7 @@ MCP ツール(data-toolbox-mcp 骨格を移植):
   Phase 2 で実装
 
 検証失敗時の挙動: ネットワークへは一切送信せず、CLI は非ゼロ終了 + 判別失敗
-理由を明示。MCP は構造化ツールエラー `{code: "invalid_input", message, details}`
+理由を明示。MCP は構造化ツールエラー `{code: "invalid_input", message, details}`（ADR-0002 からは、`details.argument` に引数の名前を入れる `invalid_arguments`）
 を返す。これによりレート制限の浪費とキャッシュキー汚染も防ぐ。
 
 出力 JSON スキーマ(主要フィールド):

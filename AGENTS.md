@@ -25,7 +25,8 @@ make verify-release  # gate: notarized, fresh, runs at this version, clean linux
 
 Go 1.27.4+. **No third-party dependencies** — the standard library, plus nlink-jp
 modules written on the same rule (`github.com/nlink-jp/mcp` for the MCP
-protocol, organization ADR-030; ADR-0001).
+protocol, organization ADR-030, ADR-0001; `github.com/nlink-jp/mcptool` for the
+tool conventions, organization ADR-031, ADR-0002).
 
 ## Layout
 
@@ -40,7 +41,7 @@ internal/cache/         Per-query TTL cache (24h default), atomic writes.       
 internal/config/        Sectioned-TOML subset + WHOIS_LOOKUP_* env/flags.       (Phase 1)
 internal/engine/        validate → cache → bootstrap → rdap → whois → normalize.(Phase 1)
 internal/app/           CLI dispatch; lookup/cache/mcp; --type/--json/--raw.
-internal/mcp/           MCP tools on nlink-jp/mcp's server.ToolServer (both eras; ADR-0001)             (Phase 2)
+internal/mcp/           MCP tools on nlink-jp/mcptool (protocol: nlink-jp/mcp, both eras; ADR-0001, ADR-0002)             (Phase 2)
 ```
 
 ## Key design decisions
@@ -52,7 +53,7 @@ internal/mcp/           MCP tools on nlink-jp/mcp's server.ToolServer (both eras
 - **Validation gate before any network I/O.** Not-IP, not-ASN input must
   pass RFC hostname validation (≤253 total, labels 1–63 LDH, dot required,
   control chars/CRLF rejected) or the request is refused: CLI exits 2, MCP
-  returns `{code: "invalid_input", ...}`. This blocks CRLF injection into
+  returns `{code: "invalid_arguments", ...}` naming `query` (ADR-0002). This blocks CRLF injection into
   the port 43 protocol, wasted rate limits, and cache-key pollution.
 - **No credentials.** Every endpoint is public; nothing to configure or leak.
 - **Engine is shared** by CLI and MCP so their behaviour cannot diverge; the
@@ -68,14 +69,17 @@ internal/mcp/           MCP tools on nlink-jp/mcp's server.ToolServer (both eras
 
 ## Gotchas
 
-- **The MCP protocol is nlink-jp/mcp's** (ADR-0001, organization ADR-030 §6).
-  `internal/mcp` never handles `initialize` or `server/discover` itself: `Serve`
-  registers `toolsList()` on a `server.ToolServer` and each handler calls
-  `toolsCall`. Tests replay their requests through the module's `client`
-  (`clienttest_test.go`) and run its three probe clients; do not write the
-  handshake by hand in a test. Before initialize, `tools/*` is -32602 — the
-  module's rule, not a defect. Argument names are matched exactly
-  (`decodeArgs`, `argNames`).
+- **The MCP protocol is nlink-jp/mcp's, the tool conventions nlink-jp/mcptool's**
+  (ADR-0001, ADR-0002; organization ADR-030, ADR-031). `internal/mcp` never
+  handles `initialize` or decodes arguments itself: `New` registers
+  `toolsList()` with `mcptool.Add` / `AddNoArgs` (the argument structs' names
+  must be the schema's — registration checks it), and `cmdMCP` runs it with
+  `serve.Run`. Handlers return values, or `*mcptool.Error` with a code from
+  `codes.go`; a new failure gets a code and a row in usage.md's recovery table.
+  Tests run on `mcptool/tooltest` (`clienttest_test.go`: `open`, `call`,
+  `toolErr`, the probe matrix, the schema contract); compare codes whole —
+  `invalid_arguments` contains `invalid_argument`. Before initialize,
+  `tools/*` is -32602 — the module's rule, not a defect.
 
 - **Exit-code contract (lookup):** `0` success / `1` object not found (RDAP
   404, WHOIS "no match") / `2` error. Not grep-style — a not-found is a
@@ -97,21 +101,14 @@ internal/mcp/           MCP tools on nlink-jp/mcp's server.ToolServer (both eras
   caller reads. The pattern list lives in `whois.isNoMatch`.
 - **usage.md is pinned** by `usage_test.go`: adding/renaming a tool, result
   field, or error code means updating the manual, or the test fails.
-- **Tool schemas are closed and the decoder enforces it.** Every `inputSchema`
+- **Tool schemas are closed and mcptool enforces it.** Every `inputSchema`
   is built by `obj()` in `internal/mcp/tools.go`, which sets
-  `additionalProperties: false` (org ADR-021 §10), and
-  `TestEveryToolSchemaIsValidAndClosed` fails if a tool escapes it — so build a
-  new schema with `obj()`, not a map literal. The flag is only the *declared*
-  half; the enforcing half is `decodeArgs()` beside it
-  (`json.Decoder.DisallowUnknownFields`), which every tool handler decodes
-  through, including the argument-less ones. **A call carrying an argument this
-  server does not declare now fails, naming the field, instead of being
-  silently ignored** — deliberate, per ADR-021 §4, because the schema says what
-  is allowed and the decoder is what actually refuses. `decodeArgs` also stops
-  discarding the decode error, so a wrong-typed argument no longer runs the tool
-  on zero values. Omitted or `null` arguments still mean the empty object. Do
-  not add a `_ = json.Unmarshal` back, and do not add a compatibility shim: the
-  ADR's one-release grace covers only the retired `workspace_root` spellings.
+  `additionalProperties: false` (org ADR-021 §10); `mcptool.Add` refuses to
+  register an open schema or one whose names are not the argument struct's.
+  mcptool decodes every call before the handler runs: an undeclared name
+  (in any other case too) or a wrong type is `invalid_arguments` naming it,
+  and nothing runs. Omitted or `null` arguments still mean the empty object.
+  Do not read raw arguments in a handler.
 
 ## Data sources
 

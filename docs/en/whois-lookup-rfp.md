@@ -72,7 +72,7 @@ Domain syntax validation (RFC-compliant hostname check):
 
 On validation failure: nothing is sent to the network; the CLI exits non-zero
 with a clear reason, and MCP returns a structured tool error
-`{code: "invalid_input", message, details}`. This also prevents wasting rate
+`{code: "invalid_input", message, details}` (since ADR-0002, `invalid_arguments` naming the argument in `details.argument`). This also prevents wasting rate
 limits and polluting cache keys.
 
 Output JSON schema (main fields):

@@ -33,13 +33,14 @@ internal/cache/         Per-query TTL cache (default 24h), atomic writes (Phase 
 internal/config/        Sectioned-TOML subset + WHOIS_LOOKUP_* env/flag resolution (Phase 1)
 internal/engine/        validate → cache → bootstrap → rdap → whois fallback → normalize (Phase 1)
 internal/app/           Dispatch + lookup/cache/mcp; --type/--json/--raw/--refresh
-internal/mcp/           MCP tools on nlink-jp/mcp's server.ToolServer (both eras; ADR-0001) (lookup/cache_status/get_usage)
+internal/mcp/           MCP tools on nlink-jp/mcptool (protocol: nlink-jp/mcp, both eras; ADR-0001, ADR-0002) (lookup/cache_status/get_usage)
 ```
 
 Core logic takes injected dependencies (the HTTP client and the port 43
 dialer are interfaces, mocked in tests). **No third-party dependencies** — the standard library, plus nlink-jp
 modules written on the same rule (`github.com/nlink-jp/mcp` for the MCP
-protocol, organization ADR-030; ADR-0001).
+protocol, organization ADR-030, ADR-0001; `github.com/nlink-jp/mcptool` for the
+tool conventions, organization ADR-031, ADR-0002).
 
 ## Key conventions
 
