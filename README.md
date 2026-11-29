@@ -8,8 +8,10 @@ from the command line or as a local MCP server.
 resolved via the IANA bootstrap registry), falling back to raw port 43 WHOIS
 only for ccTLDs without RDAP. **Zero credentials, no third-party
 dependencies** — every data source is a public endpoint, and the binary is
-the standard library plus the organization's module
-[nlink-jp/mcp](https://github.com/nlink-jp/mcp) for the MCP protocol.
+the standard library plus the organization's modules
+[nlink-jp/mcp](https://github.com/nlink-jp/mcp) (the MCP protocol) and
+[nlink-jp/mcptool](https://github.com/nlink-jp/mcptool) (argument decoding,
+structured errors, serving).
 
 The registration-focused sibling of
 [asn-lookup](https://github.com/nlink-jp/asn-lookup) (attribution, offline),
@@ -64,10 +66,12 @@ answered before it exits at end of input.
 - Output states its `source` (`rdap` or `whois`) and, for IDN queries, the
   punycoded `query_ascii` form.
 - The MCP server exposes `lookup`, `cache_status`, and `get_usage`; tool
-  errors are structured (`{code, message}`).
+  errors are structured (`{code, message, details}`): an argument error is
+  `invalid_arguments` (or `missing_argument`) naming the argument in
+  `details.argument`.
 - **MCP arguments are checked strictly:** a call carrying an argument a tool
-  does not declare fails with `invalid_input`, naming it (`arguments: json:
-  unknown field "refesh"`), rather than running without it. A misspelt
+  does not declare fails with `invalid_arguments`, naming it (`unknown argument
+  "refesh"`), rather than running without it. A misspelt
   `refresh` used to be dropped, serving a record from the 24h cache as a
   freshly fetched one. Wrong-typed arguments are refused the same way, and
   nothing reaches a registry before the arguments decode.

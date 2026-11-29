@@ -7,8 +7,9 @@
 **RDAP ファースト**: クエリは公式 RDAP エンドポイント(構造化 JSON、IANA
 bootstrap レジストリで解決)へ送り、RDAP 未対応の ccTLD のみ生の port 43
 WHOIS にフォールバックします。**credential ゼロ・サードパーティ製の依存なし** — すべての
-データソースは公開エンドポイントで、バイナリは標準ライブラリと、MCP のプロトコルを担う組織の共通モジュール
-[nlink-jp/mcp](https://github.com/nlink-jp/mcp) だけでできています。
+データソースは公開エンドポイントで、バイナリは標準ライブラリと、同じ規則で書かれた組織の共通モジュール
+[nlink-jp/mcp](https://github.com/nlink-jp/mcp)（MCP のプロトコル）と
+[nlink-jp/mcptool](https://github.com/nlink-jp/mcptool)（引数の読み取り・構造化されたエラー・起動）だけでできています。
 
 [asn-lookup](https://github.com/nlink-jp/asn-lookup)(帰属、オフライン)、
 [abuse-lookup](https://github.com/nlink-jp/abuse-lookup)(評判)、
@@ -62,10 +63,10 @@ MCP サーバーは、プロトコルの新旧両方の時代を話します。2
 - 出力には `source`(`rdap` | `whois`)を明示。IDN クエリでは punycode 形の
   `query_ascii` を併記
 - MCP サーバーは `lookup` / `cache_status` / `get_usage` を提供。ツール
-  エラーは構造化(`{code, message}`)
+  エラーは構造化(`{code, message, details}`)。引数の誤りは `invalid_arguments`
+  (または `missing_argument`)で、`details.argument` に引数の名前が入ります
 - **MCP の引数は厳格に検査されます:** ツールが宣言していない引数を含む呼び出しは
-  `invalid_input` で失敗し、その名前を挙げます(`arguments: json: unknown field
-  "refesh"`)。従来は無視して実行していたため、`refresh` の綴り間違いは 24 時間
+  `invalid_arguments` で失敗し、その名前を挙げます(`unknown argument "refesh"`)。従来は無視して実行していたため、`refresh` の綴り間違いは 24 時間
   キャッシュの結果を「新規取得した結果」として返していました。型が違う引数も
   同様に拒否され、引数のデコードより前にレジストリへは一切アクセスしません
 

@@ -23,6 +23,10 @@ const (
 // must not send such input anywhere near the network.
 var ErrInvalid = errors.New("invalid input")
 
+// ErrUnknownType marks a type hint that is none of ip, asn and domain (it
+// wraps ErrInvalid too), so a caller can tell a bad hint from a bad input.
+var ErrUnknownType = errors.New("unknown type hint")
+
 // Query is a validated, canonicalized lookup input.
 type Query struct {
 	Type     Type
@@ -58,7 +62,7 @@ func Classify(input string, hint Type) (Query, error) {
 		return classifyDomain(in, true)
 	case "":
 	default:
-		return Query{}, fmt.Errorf("%w: unknown type hint %q", ErrInvalid, hint)
+		return Query{}, fmt.Errorf("%w: %w %q", ErrInvalid, ErrUnknownType, hint)
 	}
 
 	if q, err := classifyIP(in); err == nil {
