@@ -5,14 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/nlink-jp/mcptool"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/nlink-jp/mcptool"
+
+	"github.com/nlink-jp/whois-lookup/internal/bootstrap"
 	"github.com/nlink-jp/whois-lookup/internal/cache"
 	"github.com/nlink-jp/whois-lookup/internal/config"
-	"github.com/nlink-jp/whois-lookup/internal/bootstrap"
 	"github.com/nlink-jp/whois-lookup/internal/engine"
 	"github.com/nlink-jp/whois-lookup/internal/query"
 	"github.com/nlink-jp/whois-lookup/internal/rdap"
