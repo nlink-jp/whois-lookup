@@ -21,7 +21,8 @@ All notable changes to whois-lookup are documented here.
     `network_error` stay.
   - Results are JSON on one line (no indentation), and `<`, `>` and `&` arrive
     unescaped in result values (registrant and contact strings, `raw`,
-    `raw_text`). The values are the same.
+    `raw_text`) and in error messages that echo the caller's text. The values
+    are the same.
   - With several problems in one call, the first one reported may change
     (unknown → missing → type).
 

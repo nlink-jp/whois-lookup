@@ -53,7 +53,7 @@ Follow mcptool's migration policy (`docs/en/migration.md`, up to v0.1.5). What a
 ## What a client sees change (from mcptool's detailed design §5.1)
 
 - The value's JSON is one line (no more indentation). The values are the same.
-- `<`, `>` and `&` arrive unescaped in result values: registrant and contact strings, `raw` and `raw_text` (the RDAP and WHOIS answers the other side wrote), and the echoed `query` carry them as they are, not as `\u003c`, `\u003e` or `\u0026`. The values are the same.
+- `<`, `>` and `&` arrive unescaped in result values: registrant and contact strings, `raw` and `raw_text` (the RDAP and WHOIS answers the other side wrote), and the echoed `query` carry them as they are, not as `\u003c`, `\u003e` or `\u0026`; so do error messages that echo the caller's text. The values are the same.
 - The argument errors' codes are as in the table above, with the name in `details.argument`; an unknown name or a wrong type is worded `unknown argument "…"` / `argument "…" must be …`.
 - With several problems in one call, the first one reported may change (unknown → missing → type).
 - A result that cannot be encoded (none of today's results can fail to) is mcptool's `internal_error`, not `network_error` with `encode result: …`.
