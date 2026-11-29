@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/nlink-jp/mcptool"
 	"strings"
@@ -25,8 +26,11 @@ func (stubResolver) Resolve(query.Query, time.Time) ([]string, error) {
 type stubRDAP struct{}
 
 func (stubRDAP) Lookup(base string, q query.Query) (*rdap.Result, json.RawMessage, error) {
-	if q.Value == "gone.example" {
+	switch q.Value {
+	case "gone.example":
 		return nil, nil, fmt.Errorf("%w: gone", rdap.ErrNotFound)
+	case "down.example":
+		return nil, nil, errors.New("rdap: registry unreachable")
 	}
 	return &rdap.Result{Query: q.Original, Type: string(q.Type), Source: "rdap", Registrar: "Stub Registrar"},
 		json.RawMessage(`{}`), nil
@@ -72,8 +76,13 @@ func TestServeProtocolAndTools(t *testing.T) {
 	if te := toolErr(t, cl, "lookup", `{"query":"!!!"}`); te.Code != mcptool.CodeInvalidArguments || te.Details["argument"] != "query" {
 		t.Errorf("an invalid query: %+v", te)
 	}
-	if te := toolErr(t, cl, "lookup", `{"query":"gone.example"}`); te.Code != CodeNotFound {
-		t.Errorf("a missing object: %+v", te)
+	// The engine's own errors, whole, under their codes.
+	for q, code := range map[string]string{"gone.example": CodeNotFound, "down.example": CodeNetworkError} {
+		_, engErr := testEngine(t).Lookup(q, engine.Options{})
+		te := toolErr(t, cl, "lookup", `{"query":"`+q+`"}`)
+		if te.Code != code || engErr == nil || te.Message != engErr.Error() {
+			t.Errorf("%s: %+v, want %s with the engine's %v", q, te, code, engErr)
+		}
 	}
 	// cache_status counts the cached lookup from above.
 	if text, isErr := call(t, cl, "cache_status", ""); isErr || !strings.Contains(text, `"query_entries":1`) {
