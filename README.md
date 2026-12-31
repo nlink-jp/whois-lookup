@@ -31,7 +31,7 @@ Or grab a prebuilt binary for linux/amd64, linux/arm64, darwin/arm64, or
 windows/amd64 from the
 [releases page](https://github.com/nlink-jp/whois-lookup/releases).
 
-To build from source (Go 1.27.4+):
+To build from source (Go 1.27.5+):
 
 ```sh
 git clone https://github.com/nlink-jp/whois-lookup
@@ -88,7 +88,7 @@ make build   # → dist/whois-lookup   (never `go build` directly)
 make test    # go test -race -cover ./...
 ```
 
-Go 1.27.4+. No third-party dependencies (nlink-jp/mcp is the organization's own
+Go 1.27.5+. No third-party dependencies (nlink-jp/mcp is the organization's own
 module, written on the same rule).
 
 ## Configuration
