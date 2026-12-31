@@ -4,6 +4,12 @@ All notable changes to whois-lookup are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Release archives no longer contain the absolute paths of the machine that built
+  them (`go build -trimpath`), and `make verify-release` refuses an
+  archive that does.
+
 ## [0.4.0] - 2026-11-29
 
 ### Changed
